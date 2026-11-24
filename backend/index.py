@@ -1,9 +1,11 @@
 from fastapi import FastAPI , WebSocket , WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+import uuid
+
 from utils.fileOps import router as fileRouter
 from utils.dbOps import router as dbRouter
-from planner import router as chatRouter
-from fastapi.middleware.cors import CORSMiddleware
-from planner import planner,studyBuddy
+from agents.graph import invoke_graph
+
 app=FastAPI()
 
 origins = [
@@ -19,7 +21,6 @@ app.add_middleware(
 )
 app.include_router(fileRouter)
 app.include_router(dbRouter)
-app.include_router(chatRouter)
 
 @app.get('/')
 def hello():
@@ -28,13 +29,11 @@ def hello():
 @app.websocket('/msg')
 async def message(websocket:WebSocket):
     await websocket.accept()
-    
+    thread_id=uuid.uuid4()
     try:
         while True:
             data=await websocket.receive_json()
-            if(data['type']=='plan'):
-                print(data['query'])
-                await planner(websocket,data['type'],data['query'])
+            await invoke_graph(data['query'],thread_id,websocket)
                 
     except WebSocketDisconnect:
         print("Websocket Disconnected")
