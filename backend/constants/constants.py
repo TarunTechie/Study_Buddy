@@ -1,4 +1,3 @@
-from pydantic import BaseModel
 from pydantic import BaseModel,Field
 from typing import List, Annotated, TypedDict,Literal
 from langgraph.graph import add_messages
@@ -20,3 +19,14 @@ class GraphState(TypedDict):
     messages:Annotated[List,add_messages]
     message_intent:str|None
     next_node:str|None
+    
+#question types
+
+class McqQuestions(BaseModel):
+    question:str=Field(...,description='This will be the question field')
+    options:List=Field(...,description='This will be the list of options')
+    answer:str=Field(...,description='This will be the correct answer from the options')
+    
+#arrays to be used with models
+class McqQuestionsList(BaseModel):
+    questions:List[McqQuestions]=Field(...,description='This will be list of all the questions generate a minmum 10 questions you can go more than 10 but not less than 10')

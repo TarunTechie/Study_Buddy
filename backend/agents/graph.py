@@ -7,6 +7,7 @@ from constants.models import chatModel
 from constants.constants import GraphState,IntentClassfier
 from agents.planner import planner
 from agents.helper import helper
+from agents.tester import tester
 from utils.websocket import websocket_connections
 
 async def classify(state:GraphState,config:RunnableConfig):
@@ -31,11 +32,13 @@ graph_builder=StateGraph(GraphState)
 graph_builder.add_node('classify',classify)
 graph_builder.add_node('plan',planner)
 graph_builder.add_node('help',helper)
+graph_builder.add_node('test',tester)
 #edges
 graph_builder.add_edge(START,'classify')
 graph_builder.add_conditional_edges('classify',lambda state:state['message_intent'])
 graph_builder.add_edge('plan',END)
 graph_builder.add_edge('help',END)
+graph_builder.add_edge('test',END)
 
 checkpoint=InMemorySaver()
 graph=graph_builder.compile(checkpointer=checkpoint)

@@ -3,6 +3,7 @@ from langchain_core.messages import ToolMessage
 from langchain_core.chat_history import InMemoryChatMessageHistory
 from fastapi import WebSocketDisconnect
 from langchain_core.runnables import RunnableConfig
+
 from constants.models import chatModel
 from constants.constants import GraphState
 from utils.tools import search_with_model
@@ -157,7 +158,7 @@ async def planner(state:GraphState,config:RunnableConfig):
     message=state['messages'][-1].content
     
     try:
-            websocket.send_json({"type":"STEP","msg":'Seraching your notes'})
+            await websocket.send_json({"type":"STEP","msg":'Seraching your syllabus'})
             print(f"Got {message} and looking in {subject}")
             model_wtools=chatModel.bind_tools(tools=tools_dict.values())
             
