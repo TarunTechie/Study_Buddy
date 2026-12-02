@@ -2,7 +2,7 @@ from langchain_core.tools import tool
 from utils.dbOps import getData
 
 @tool
-def search_with_model(query:str,subject:str) ->str:
+async def search_with_model(query:str,subject:str) ->str:
     """Queries the internal RAG (Retrieval-Augmented Generation) vector database 
     to retrieve relevant textbook notes, syllabus info, and study materials.
     
