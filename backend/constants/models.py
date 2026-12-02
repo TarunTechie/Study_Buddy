@@ -2,8 +2,6 @@ from langchain_ollama.chat_models import ChatOllama
 from langchain_ollama.embeddings import OllamaEmbeddings
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-import os
-os.environ["HF_HUB_OFFLINE"] = "1"
 from functools import lru_cache
 from dotenv import load_dotenv
 load_dotenv()
