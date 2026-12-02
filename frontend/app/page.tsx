@@ -4,7 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { marked } from 'marked';
 import { backendApi } from './services/backendApi';
 import './styles/markdown.css';
-
+import NewSubjectModal from './components/NewSubjectModal';
+import QuizSection from './components/quiz/QuizSection';
+import { QuizData, parseQuizContent } from './components/quiz/types';
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 type StepStatus = 'running' | 'done' | 'error';
@@ -22,12 +24,13 @@ interface ChatMessage {
   question: string;
   steps: Step[];
   answer: string | null;
+  quiz?: QuizData | null;
   phase: 'working' | 'answering' | 'done';
 }
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const WS_BASE = 'ws://localhost:8000/ws/msg';
+const WS_BASE = 'ws://localhost:8000/msg';
 const STEP_WINDOW = 3;
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -248,21 +251,29 @@ function Composer({ subjects, subject, onSubjectChange, online, busy, onSend, on
         />
         <div className="composer__bar">
           {subjects.length > 0 && (
-            <label className="pill">
+            <label className="pill relative inline-flex items-center gap-2 cursor-pointer focus-within:ring-2 focus-within:ring-white/30">
               <span className="pill__label">Subject</span>
+              <span className="pill__value">{subject}</span>
+
+              <svg
+                className="pill__chev pointer-events-none"
+                width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"
+              >
+                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+
               <select
-                className="pill__select"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0 [color-scheme:dark]"
                 value={subject}
                 onChange={(e) => onSubjectChange(e.target.value)}
                 aria-label="Subject"
               >
                 {subjects.map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s} className="bg-[#161615] text-white">
+                    {s}
+                  </option>
                 ))}
               </select>
-              <svg className="pill__chev" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
             </label>
           )}
 
@@ -330,6 +341,7 @@ export default function StudyChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [showJump, setShowJump] = useState(false);
+  const [showNewSubject, setShowNewSubject] = useState(false);
 
   // Derived state
   const isWaiting = messages.length > 0 && messages[messages.length - 1].phase === 'working';
@@ -376,15 +388,20 @@ export default function StudyChat() {
 
     ws.onmessage = (e: MessageEvent) => {
       try {
-        const data = JSON.parse(e.data) as { type: string; msg: string };
+        const data = JSON.parse(e.data) as {
+          type: string;
+          msg?: string;
+          content?: unknown;
+        };
         const msgId = activeIdRef.current;
         if (!msgId) return;
 
         if (data.type === 'STEP' && data.msg) {
+          const stepLabel = data.msg;
           setMessages((prev) =>
             prev.map((m) =>
               m.id === msgId
-                ? { ...m, steps: applyStepEvent(m.steps, data.msg) }
+                ? { ...m, steps: applyStepEvent(m.steps, stepLabel) }
                 : m
             )
           );
@@ -392,7 +409,23 @@ export default function StudyChat() {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === msgId
-                ? { ...m, steps: finishSteps(m.steps), answer: data.msg, phase: 'done' }
+                ? { ...m, steps: finishSteps(m.steps), answer: data.msg ?? null, phase: 'done' }
+                : m
+            )
+          );
+          activeIdRef.current = null;
+        } else if (data.type === 'TEST') {
+          const parsedQuiz = parseQuizContent(data.content ?? data.msg);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === msgId
+                ? {
+                    ...m,
+                    steps: finishSteps(m.steps),
+                    quiz: parsedQuiz,
+                    answer: parsedQuiz ? m.answer : 'Failed to load quiz questions.',
+                    phase: 'done',
+                  }
                 : m
             )
           );
@@ -423,7 +456,7 @@ export default function StudyChat() {
       { id: newId, question: trimmed, steps: [], answer: null, phase: 'working' },
     ]);
 
-    socketRef.current!.send(trimmed);
+    socketRef.current!.send(JSON.stringify({ query: trimmed }));
   }, []);
 
   const handleStop = useCallback(() => {
@@ -449,19 +482,26 @@ export default function StudyChat() {
 
   // ── Fetch subjects ──────────────────────────────────────────────────────────
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const res = await backendApi.get('/getFolderStructure');
-        const keys = Object.keys(res.data) as string[];
-        setSubjectOptions(keys);
-        if (keys.length > 0) setSubject(keys[0]);
-      } catch (err) {
-        console.error('Failed to load subjects:', err);
+  const loadSubjects = useCallback(async (selectSubject?: string) => {
+    try {
+      const res = await backendApi.get('/getFolderStructure');
+      const keys = Object.keys(res.data) as string[];
+      setSubjectOptions(keys);
+      if (selectSubject && keys.includes(selectSubject)) {
+        // Newly created subject: switch to it with a clean chat
+        setMessages([]);
+        setSubject(selectSubject);
+      } else if (!selectSubject && keys.length > 0) {
+        setSubject((cur) => cur || keys[0]);
       }
+    } catch (err) {
+      console.error('Failed to load subjects:', err);
     }
-    load();
   }, []);
+
+  useEffect(() => {
+    loadSubjects();
+  }, [loadSubjects]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -469,7 +509,10 @@ export default function StudyChat() {
     <div className="chat-page">
       {/* Header — minimal */}
       <header className="chat-header">
-        <span className="chat-header__brand">StudyMind</span>
+        <span className="chat-header__brand">StudyBuddy</span>
+        <button type="button" className="new-subject-btn" onClick={() => setShowNewSubject(true)}>
+          + New subject
+        </button>
       </header>
 
       {/* Messages */}
@@ -502,6 +545,9 @@ export default function StudyChat() {
                       dangerouslySetInnerHTML={renderMd(msg.answer)}
                     />
                   )}
+
+                  {/* Interactive quiz */}
+                  {msg.quiz && <QuizSection quiz={msg.quiz} />}
                 </div>
               </div>
             ))}
@@ -526,6 +572,13 @@ export default function StudyChat() {
         busy={isWaiting}
         onSend={sendMessage}
         onStop={handleStop}
+      />
+
+      {/* New subject modal */}
+      <NewSubjectModal
+        open={showNewSubject}
+        onClose={() => setShowNewSubject(false)}
+        onCreated={(s) => loadSubjects(s)}
       />
     </div>
   );
