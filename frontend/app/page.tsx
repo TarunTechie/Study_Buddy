@@ -5,8 +5,17 @@ import { marked } from 'marked';
 import { backendApi } from './services/backendApi';
 import './styles/markdown.css';
 import NewSubjectModal from './components/NewSubjectModal';
+import SubjectSidebar from './components/SubjectSidebar';
 import QuizSection from './components/quiz/QuizSection';
 import { QuizData, parseQuizContent } from './components/quiz/types';
+import {
+  ArrowUpIcon,
+  CheckIcon,
+  ChevronIcon,
+  CrossIcon,
+  SidebarIcon,
+  StopIcon,
+} from './components/icons';
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 type StepStatus = 'running' | 'done' | 'error';
@@ -62,48 +71,6 @@ function applyStepEvent(steps: Step[], label: string): Step[] {
 function finishSteps(steps: Step[]): Step[] {
   const now = Date.now();
   return steps.map((s) => (s.status === 'running' ? { ...s, status: 'done' as const, endedAt: now } : s));
-}
-
-// ── Icons (inline SVG, 14px, currentColor) ─────────────────────────────────────
-
-function CheckIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function CrossIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function ArrowUpIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M8 13V3M8 3L3.5 7.5M8 3l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function StopIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-      <rect width="12" height="12" rx="2" fill="currentColor" />
-    </svg>
-  );
 }
 
 // ── useElapsed (live seconds counter for running steps) ────────────────────────
@@ -202,16 +169,13 @@ function StepSummary({ steps }: { steps: Step[] }) {
 // ── Composer ───────────────────────────────────────────────────────────────────
 
 interface ComposerProps {
-  subjects: string[];
-  subject: string;
-  onSubjectChange: (s: string) => void;
   online: boolean;
   busy: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
 }
 
-function Composer({ subjects, subject, onSubjectChange, online, busy, onSend, onStop }: ComposerProps) {
+function Composer({ online, busy, onSend, onStop }: ComposerProps) {
   const [value, setValue] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -250,33 +214,6 @@ function Composer({ subjects, subject, onSubjectChange, online, busy, onSend, on
           }}
         />
         <div className="composer__bar">
-          {subjects.length > 0 && (
-            <label className="pill relative inline-flex items-center gap-2 cursor-pointer focus-within:ring-2 focus-within:ring-white/30">
-              <span className="pill__label">Subject</span>
-              <span className="pill__value">{subject}</span>
-
-              <svg
-                className="pill__chev pointer-events-none"
-                width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"
-              >
-                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-
-              <select
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0 [color-scheme:dark]"
-                value={subject}
-                onChange={(e) => onSubjectChange(e.target.value)}
-                aria-label="Subject"
-              >
-                {subjects.map((s) => (
-                  <option key={s} value={s} className="bg-[#161615] text-white">
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
           <span className="status" role="status">
             <span className={`status__dot ${online ? 'is-online' : 'is-offline'}`} aria-hidden="true" />
             {online ? 'Online' : 'Offline'}
@@ -332,7 +269,7 @@ function EmptyState({ subject, onSuggestion }: { subject: string; onSuggestion: 
 
 export default function StudyChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [subjectOptions, setSubjectOptions] = useState<string[]>([]);
+  const [folderStructure, setFolderStructure] = useState<Record<string, string[]>>({});
   const [subject, setSubject] = useState<string>('');
   const [isConnected, setIsConnected] = useState(false);
 
@@ -341,7 +278,9 @@ export default function StudyChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [showJump, setShowJump] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showNewSubject, setShowNewSubject] = useState(false);
+  const [uploadTargetSubject, setUploadTargetSubject] = useState<string | null>(null);
 
   // Derived state
   const isWaiting = messages.length > 0 && messages[messages.length - 1].phase === 'working';
@@ -475,24 +414,35 @@ export default function StudyChat() {
     if (subject) connectWebSocket(subject);
   }, [subject, connectWebSocket]);
 
-  const handleSubjectChange = useCallback((newSubject: string) => {
-    setMessages([]);
-    setSubject(newSubject);
-  }, []);
+  const handleSubjectChange = useCallback(
+    (newSubject: string) => {
+      if (newSubject === subject) return;
+      setMessages([]);
+      setSubject(newSubject);
+    },
+    [subject]
+  );
 
   // ── Fetch subjects ──────────────────────────────────────────────────────────
 
   const loadSubjects = useCallback(async (selectSubject?: string) => {
     try {
       const res = await backendApi.get('/getFolderStructure');
-      const keys = Object.keys(res.data) as string[];
-      setSubjectOptions(keys);
+      const rawData = (res.data ?? {}) as Record<string, string[]>;
+      const data = Object.fromEntries(
+        Object.entries(rawData).filter(([key]) => key.toLowerCase() !== 'root')
+      );
+      const keys = Object.keys(data);
+      setFolderStructure(data);
       if (selectSubject && keys.includes(selectSubject)) {
-        // Newly created subject: switch to it with a clean chat
-        setMessages([]);
-        setSubject(selectSubject);
-      } else if (!selectSubject && keys.length > 0) {
-        setSubject((cur) => cur || keys[0]);
+        setSubject((cur) => {
+          if (cur !== selectSubject) {
+            setMessages([]);
+          }
+          return selectSubject;
+        });
+      } else if (!selectSubject) {
+        setSubject((cur) => (cur && keys.includes(cur) ? cur : keys[0] ?? ''));
       }
     } catch (err) {
       console.error('Failed to load subjects:', err);
@@ -506,14 +456,47 @@ export default function StudyChat() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="chat-page">
-      {/* Header — minimal */}
-      <header className="chat-header">
-        <span className="chat-header__brand">StudyBuddy</span>
-        <button type="button" className="new-subject-btn" onClick={() => setShowNewSubject(true)}>
-          + New subject
-        </button>
-      </header>
+    <div className="chat-shell">
+      <SubjectSidebar
+        open={sidebarOpen}
+        onToggle={() => setSidebarOpen((v) => !v)}
+        folderStructure={folderStructure}
+        activeSubject={subject}
+        onSelectSubject={handleSubjectChange}
+        onAddSubject={() => {
+          setUploadTargetSubject(null);
+          setShowNewSubject(true);
+        }}
+        onUploadToSubject={(target) => {
+          setUploadTargetSubject(target);
+          setShowNewSubject(true);
+        }}
+      />
+
+      <div className="chat-main">
+        {/* Header — minimal */}
+        <header className="chat-header">
+          <div className="flex items-center gap-2">
+            {!sidebarOpen && (
+              <button
+                type="button"
+                className="sidebar-icon-btn"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open subjects sidebar"
+                title="Open subjects sidebar"
+              >
+                <SidebarIcon />
+              </button>
+            )}
+            <span className="chat-header__brand">StudyBuddy</span>
+          </div>
+          {subject && (
+            <span className="pill" title={`Active subject: ${subject}`}>
+              <span className="pill__label">Subject:</span>
+              <span className="pill__value">{subject}</span>
+            </span>
+          )}
+        </header>
 
       {/* Messages */}
       <main className="chat-scroll" ref={scrollRef}>
@@ -565,21 +548,23 @@ export default function StudyChat() {
 
       {/* Composer */}
       <Composer
-        subjects={subjectOptions}
-        subject={subject}
-        onSubjectChange={handleSubjectChange}
         online={isConnected}
         busy={isWaiting}
         onSend={sendMessage}
         onStop={handleStop}
       />
 
-      {/* New subject modal */}
+      {/* New subject / upload modal */}
       <NewSubjectModal
         open={showNewSubject}
-        onClose={() => setShowNewSubject(false)}
+        targetSubject={uploadTargetSubject}
+        onClose={() => {
+          setShowNewSubject(false);
+          setUploadTargetSubject(null);
+        }}
         onCreated={(s) => loadSubjects(s)}
       />
+      </div>
     </div>
   );
 }

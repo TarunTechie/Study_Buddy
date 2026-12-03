@@ -9,6 +9,8 @@ type EmbedState = 'idle' | 'running' | 'done' | 'error';
 
 interface Props {
   open: boolean;
+  /** When set, uploads additional files to an existing subject instead of creating a new one. */
+  targetSubject?: string | null;
   onClose: () => void;
   /** Called once embedding finishes so the parent can refresh and select the subject. */
   onCreated: (subject: string) => void;
@@ -16,8 +18,9 @@ interface Props {
 
 const INVALID_NAME = /[\\/:*?"<>|]/;
 
-export default function NewSubjectModal({ open, onClose, onCreated }: Props) {
-  const [name, setName] = useState('');
+export default function NewSubjectModal({ open, targetSubject, onClose, onCreated }: Props) {
+  const isExistingSubject = Boolean(targetSubject);
+  const [name, setName] = useState(targetSubject ?? '');
   const [files, setFiles] = useState<File[]>([]);
   const [uploadState, setUploadState] = useState<UploadState>('idle');
   const [embedState, setEmbedState] = useState<EmbedState>('idle');
@@ -59,6 +62,13 @@ export default function NewSubjectModal({ open, onClose, onCreated }: Props) {
 
   // Close the stream on unmount
   useEffect(() => closeStream, []);
+
+  // Sync subject name when opening for an existing subject
+  useEffect(() => {
+    if (open) {
+      setName(targetSubject ?? '');
+    }
+  }, [open, targetSubject]);
 
   // Keep the log scrolled to the newest message
   useEffect(() => {
@@ -160,7 +170,9 @@ export default function NewSubjectModal({ open, onClose, onCreated }: Props) {
     <div className="ns-overlay" onMouseDown={(e) => e.target === e.currentTarget && !locked && handleClose()}>
       <div className="ns-modal" role="dialog" aria-modal="true" aria-labelledby="ns-title">
         <div className="ns-header">
-          <h2 id="ns-title" className="ns-title">New subject</h2>
+          <h2 id="ns-title" className="ns-title">
+            {isExistingSubject ? `Upload to ${targetSubject}` : 'New subject'}
+          </h2>
           <button className="ns-close" onClick={handleClose} disabled={locked} aria-label="Close">×</button>
         </div>
 
@@ -176,8 +188,8 @@ export default function NewSubjectModal({ open, onClose, onCreated }: Props) {
                 setEmbedState('idle');
               }}
               placeholder="e.g. Operating Systems"
-              disabled={locked}
-              autoFocus
+              disabled={locked || isExistingSubject}
+              autoFocus={!isExistingSubject}
             />
             {nameError && <span className="ns-error">{nameError}</span>}
           </label>

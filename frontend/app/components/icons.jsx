@@ -39,3 +39,64 @@ export const SendIcon = ({ className }) => (
 <path fill-rule="evenodd" clip-rule="evenodd" d="M33.3951 14.5637L4.90842 1.3306C4.16412 0.929179 3.25326 0.891047 2.47255 1.22861C1.69184 1.56616 1.14121 2.23619 1 3.02046C1.00975 3.28102 1.07787 3.5369 1.20005 3.77203L6.62383 15.8524C6.89604 16.6544 7.0442 17.4881 7.06393 18.3284C7.04428 19.1687 6.89611 20.0024 6.62383 20.8044L1.20005 32.8848C1.07787 33.1199 1.00975 33.3758 1 33.6364C1.14221 34.4195 1.69274 35.0883 2.4726 35.4251C3.25248 35.7622 4.16214 35.7241 4.90592 35.3239L33.3951 22.0908C34.9838 21.4105 36 19.9422 36 18.3273C36 16.7123 34.9838 15.244 33.3951 14.5637Z" stroke="#74512D" strokeWidth="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 )
+
+export const CheckIcon = ({ className = '' } = {}) => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const CrossIcon = ({ className = '' } = {}) => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+export const ChevronIcon = ({ className = '' } = {}) => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const ArrowUpIcon = ({ className = '' } = {}) => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path d="M8 13V3M8 3L3.5 7.5M8 3l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const StopIcon = ({ className = '' } = {}) => (
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={className}>
+    <rect width="12" height="12" rx="2" fill="currentColor" />
+  </svg>
+);
+
+export const UploadIcon = ({ className = '' } = {}) => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path
+      d="M8 10.5V3M8 3L4.75 6.25M8 3l3.25 3.25M2.5 11.5v1.25A1.25 1.25 0 003.75 14h8.5a1.25 1.25 0 001.25-1.25V11.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const FileIcon = ({ className = '' } = {}) => (
+  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path
+      d="M9.5 2H4.5A1.5 1.5 0 003 3.5v9A1.5 1.5 0 004.5 14h7a1.5 1.5 0 001.5-1.5V5.5L9.5 2z"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    <path d="M9.5 2v3.5H13" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+export const SidebarIcon = ({ className = '' } = {}) => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+);
