@@ -3,6 +3,8 @@ import shutil
 from constants.constants import FolderStructure,root_path
 from fastapi import APIRouter , UploadFile , File , Depends
 from typing import List
+from utils.dbOps import removeData,removeCollection
+
 router=APIRouter()
 
 @router.post('/uploadFiles')
@@ -25,9 +27,11 @@ def removeFiles(folderStructure:FolderStructure=Depends()):
         try:
             if folderStructure.fileName==None:
                 folderPath=os.path.join(root_path,folderStructure.folderName)
+                removeCollection(folderStructure.folderName)
                 shutil.rmtree(folderPath)
             else:
                 filePath=os.path.join(root_path,folderStructure.folderName,folderStructure.fileName)
+                removeData(folderStructure.folderName,folderStructure.fileName)
                 os.remove(filePath)
             return {"message":"Removed succesfully"}
         except:

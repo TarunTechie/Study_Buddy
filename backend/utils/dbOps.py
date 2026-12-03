@@ -4,6 +4,7 @@ from fastapi.responses import StreamingResponse
 import asyncio
 
 from constants.models import emdbModel , reranker
+from constants.constants import root_path
 from utils.load_split import load_files , chunking_data
 
 
@@ -42,6 +43,29 @@ def rankChucks(query,chunks):
    ranked_chunks = sorted(zip(chunks, scores), key=lambda x: x[1], reverse=True)
    return ranked_chunks
 
+def removeData(subjectName,fileName):
+    print(f"Removing data of {fileName} from {subjectName}")
+    vectorDb=Chroma(embedding_function=emdbModel,
+                    persist_directory='./testing/chroma_db',
+                    collection_name=subjectName)
+    try:
+        delete_filter={"$and":[{"source":{'$eq':f'{root_path}{subjectName}\\{fileName}'}},{"subject":{'$eq':subjectName}}]}
+        results=vectorDb._collection.delete(where=delete_filter)
+        print(results)
+    except Exception as e:
+        return e
+    
+def removeCollection(subjectName):
+    print(f'Removing collection {subjectName}')
+    vectorDb=Chroma(embedding_function=emdbModel,
+                        persist_directory='./testing/chroma_db',
+                        collection_name=subjectName)
+    try:
+        results=vectorDb.delete_collection()
+        print(results)
+    except Exception as e:
+        return e  
+    
 @router.get('/embed')
 async def embed(subject:str,request:Request):
     async def embedder():
@@ -70,3 +94,7 @@ async def embed(subject:str,request:Request):
         yield f'data: Completed the Process\n\n'
     
     return StreamingResponse(embedder(),media_type='text/event-stream')
+
+
+if __name__ =='__main__':
+    removeCollection('electrical_applicances')
