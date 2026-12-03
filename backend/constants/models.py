@@ -13,8 +13,10 @@ gemini=ChatGoogleGenerativeAI(model='gemini-3.8-flash')
 
 @lru_cache(maxsize=1)
 def _get_reranker():
+    import torch
     from sentence_transformers import CrossEncoder
-    return CrossEncoder("BAAI/bge-reranker-base", device="cuda")
+    device = "cuda" if (torch.version.cuda is not None and torch.cuda.is_available()) else "cpu"
+    return CrossEncoder("BAAI/bge-reranker-base", device=device)
 
 
 class _CachedReranker:
