@@ -100,3 +100,15 @@ export const SidebarIcon = ({ className = '' } = {}) => (
     <path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.4" />
   </svg>
 );
+
+export const TrashIcon = ({ className = '' } = {}) => (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+    <path
+      d="M2.5 4.25h11M6 4.25V3a1 1 0 011-1h2a1 1 0 011 1v1.25M4.5 4.25l.65 8.4a1.25 1.25 0 001.25 1.15h3.2a1.25 1.25 0 001.25-1.15l.65-8.4"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);

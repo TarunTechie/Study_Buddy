@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronIcon, FileIcon, SidebarIcon, UploadIcon } from './icons';
+import { ChevronIcon, FileIcon, SidebarIcon, TrashIcon, UploadIcon } from './icons';
 import '../styles/sidebar.css';
 
 interface SubjectSidebarProps {
@@ -12,6 +12,8 @@ interface SubjectSidebarProps {
   onSelectSubject: (subject: string) => void;
   onAddSubject: () => void;
   onUploadToSubject: (subject: string) => void;
+  onDeleteSubject: (subject: string) => void;
+  onDeleteFile: (subject: string, fileName: string) => void;
 }
 
 export default function SubjectSidebar({
@@ -22,6 +24,8 @@ export default function SubjectSidebar({
   onSelectSubject,
   onAddSubject,
   onUploadToSubject,
+  onDeleteSubject,
+  onDeleteFile,
 }: SubjectSidebarProps) {
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
 
@@ -109,6 +113,18 @@ export default function SubjectSidebar({
                         </button>
                         <button
                           type="button"
+                          className="sidebar-action-btn sidebar-action-btn--danger"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteSubject(subjectName);
+                          }}
+                          aria-label={`Delete subject ${subjectName}`}
+                          title="Delete subject"
+                        >
+                          <TrashIcon />
+                        </button>
+                        <button
+                          type="button"
                           className="sidebar-action-btn"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -139,6 +155,18 @@ export default function SubjectSidebar({
                                   <FileIcon />
                                 </span>
                                 <span className="sidebar-files__name">{fileName}</span>
+                                <button
+                                  type="button"
+                                  className="sidebar-action-btn sidebar-action-btn--danger sidebar-files__delete"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onDeleteFile(subjectName, fileName);
+                                  }}
+                                  aria-label={`Delete ${fileName} from ${subjectName}`}
+                                  title="Delete file"
+                                >
+                                  <TrashIcon />
+                                </button>
                               </li>
                             ))}
                           </ul>

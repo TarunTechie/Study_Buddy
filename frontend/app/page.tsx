@@ -5,6 +5,7 @@ import { marked } from 'marked';
 import { backendApi } from './services/backendApi';
 import './styles/markdown.css';
 import NewSubjectModal from './components/NewSubjectModal';
+import ConfirmModal from './components/ConfirmModal';
 import SubjectSidebar from './components/SubjectSidebar';
 import QuizSection from './components/quiz/QuizSection';
 import { QuizData, parseQuizContent } from './components/quiz/types';
@@ -281,6 +282,12 @@ export default function StudyChat() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showNewSubject, setShowNewSubject] = useState(false);
   const [uploadTargetSubject, setUploadTargetSubject] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    folderName: string;
+    fileName?: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Derived state
   const isWaiting = messages.length > 0 && messages[messages.length - 1].phase === 'working';
@@ -453,6 +460,30 @@ export default function StudyChat() {
     loadSubjects();
   }, [loadSubjects]);
 
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const params = deleteTarget.fileName
+        ? { folderName: deleteTarget.folderName, fileName: deleteTarget.fileName }
+        : { folderName: deleteTarget.folderName };
+
+      await backendApi.delete('/delete', { params });
+
+      if (!deleteTarget.fileName && deleteTarget.folderName === subject) {
+        setMessages([]);
+      }
+      await loadSubjects();
+      setDeleteTarget(null);
+    } catch (err) {
+      console.error('Failed to delete:', err);
+      setDeleteError('Failed to delete. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  }, [deleteTarget, subject, loadSubjects]);
+
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
@@ -470,6 +501,14 @@ export default function StudyChat() {
         onUploadToSubject={(target) => {
           setUploadTargetSubject(target);
           setShowNewSubject(true);
+        }}
+        onDeleteSubject={(folderName) => {
+          setDeleteError(null);
+          setDeleteTarget({ folderName });
+        }}
+        onDeleteFile={(folderName, fileName) => {
+          setDeleteError(null);
+          setDeleteTarget({ folderName, fileName });
         }}
       />
 
@@ -563,6 +602,38 @@ export default function StudyChat() {
           setUploadTargetSubject(null);
         }}
         onCreated={(s) => loadSubjects(s)}
+      />
+
+      {/* Delete confirmation modal */}
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title={deleteTarget?.fileName ? 'Delete file' : 'Delete subject'}
+        message={
+          deleteTarget?.fileName ? (
+            <>
+              Are you sure you want to delete <strong>{deleteTarget.fileName}</strong> from{' '}
+              <strong>{deleteTarget.folderName}</strong>? Its data will also be removed from
+              ChromaDB.
+            </>
+          ) : (
+            <>
+              Are you sure you want to delete the subject{' '}
+              <strong>{deleteTarget?.folderName}</strong>? The entire folder and its collection
+              will be permanently deleted.
+            </>
+          )
+        }
+        confirmLabel="Delete"
+        variant="danger"
+        loading={deleting}
+        error={deleteError}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          if (!deleting) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
       />
       </div>
     </div>

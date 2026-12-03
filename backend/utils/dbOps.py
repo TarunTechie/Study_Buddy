@@ -50,8 +50,7 @@ def removeData(subjectName,fileName):
                     collection_name=subjectName)
     try:
         delete_filter={"$and":[{"source":{'$eq':f'{root_path}{subjectName}\\{fileName}'}},{"subject":{'$eq':subjectName}}]}
-        results=vectorDb._collection.delete(where=delete_filter)
-        print(results)
+        vectorDb._collection.delete(where=delete_filter)
     except Exception as e:
         return e
     
@@ -61,8 +60,7 @@ def removeCollection(subjectName):
                         persist_directory='./testing/chroma_db',
                         collection_name=subjectName)
     try:
-        results=vectorDb.delete_collection()
-        print(results)
+        vectorDb.delete_collection()
     except Exception as e:
         return e  
     
